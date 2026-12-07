@@ -87,14 +87,27 @@ function ensureSpecialStyles(){
     @keyframes corruptedGlitch{0%{transform:translate(0,0) skewX(0deg)}20%{transform:translate(-8px,1px) skewX(9deg)}40%{transform:translate(9px,-1px) skewX(-10deg)}60%{transform:translate(-5px,0) skewX(7deg)}80%{transform:translate(6px,1px) skewX(-8deg)}100%{transform:translate(0,0) skewX(0deg)}}
     .corrupted-gate-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
     .corrupted-gate-form input{flex:1 1 300px;min-width:0;padding:14px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:#050608;color:#f2f5fb;font-size:16px}
-    .corrupted-submit,.corrupted-back-btn,.end-nav a{display:inline-flex;align-items:center;justify-content:center;padding:13px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.9);background:#0a0b0e;color:#fff;font-size:15px;text-decoration:none;box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}
+    .corrupted-submit,.corrupted-back-btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.9);background:#0a0b0e;color:#fff;font-size:15px;text-decoration:none;box-shadow:0 0 0 1px rgba(255,255,255,.18) inset}
     .corrupted-submit{cursor:pointer}
     .corrupted-back-wrap{margin-top:18px}
     .corrupted-msg{min-height:1.6em;color:#b7bcc7;font-size:14px;margin-top:6px}
     .special-body{margin-top:22px;font-size:15px;line-height:2;white-space:pre-wrap;color:#e7ebf3}
     .special-body p{margin:0 0 1.15em}
-    .end-nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:26px}
-    .end-nav span{display:inline-block}
+    body.ending-page{background:#050608}
+    body.ending-page .topbar,body.ending-page .footer{background:#050608 !important}
+    body.ending-page .breadcrumb,body.ending-page .navrow{display:none}
+    body.ending-page .page{padding-top:clamp(20px, 6vw, 60px)}
+    .ending-page .special-card{padding:clamp(20px, 5vw, 48px)}
+    .ending-title{margin:10px 0 0;font-size:clamp(22px, 4vw, 34px);line-height:1.5}
+    .ending-page .special-body{font-size:16px}
+    html[data-font="sm"] .ending-page .special-body{font-size:14px}
+    html[data-font="lg"] .ending-page .special-body{font-size:18px}
+    .ending-next{display:flex;justify-content:flex-end;margin-top:26px}
+    .ending-credits{display:grid;justify-items:center;gap:24px;margin-top:clamp(32px, 8vw, 64px);padding:32px 0 16px;border-top:1px solid #2a3140}
+    .ending-mark{padding-left:.35em;color:#f2f5fb;font-size:clamp(36px, 8vw, 64px);font-weight:700;letter-spacing:.35em;line-height:1}
+    .ending-page .ending-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid #aeb7c9;border-radius:8px;background:#0a0b0e;color:#f2f5fb;font:inherit;text-decoration:none;cursor:pointer}
+    .ending-page .ending-action:hover{background:#202532}
+    .ending-page .ending-action:focus-visible{outline:2px solid #8fb6ff;outline-offset:4px}
     .end-video-wrap{margin-top:24px;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;background:#000}
     .end-video{display:block;width:100%;height:auto;background:#000;border-radius:8px}
     .end-note{margin-top:12px;color:#aeb7c9;font-size:13px;line-height:1.8}
@@ -441,9 +454,44 @@ const TRUE_END_PAGES = [
   }
 ];
 
-function getSpecialPage(){
-  const n = parseInt(getParams().get('page') || '1', 10);
-  return [1,2,3].includes(n) ? n : 1;
+const ENDING_KEY = 'takumi_ending';
+
+function getSavedEnding(){
+  try{
+    const saved = JSON.parse(sessionStorage.getItem(ENDING_KEY));
+    if(saved?.end === 'bad') return saved;
+    if(saved?.end === 'true' && Number.isInteger(saved.page) && TRUE_END_PAGES[saved.page - 1]) return saved;
+  }catch{}
+  return null;
+}
+
+function endingUrl(end, page){
+  const url = new URL(location.href);
+  url.searchParams.set('mode', 'back');
+  url.searchParams.set('end', end);
+  url.searchParams.delete('page');
+  if(end === 'true') url.searchParams.set('page', page);
+  return url.href;
+}
+
+function advanceEnding(end, page = 1){
+  try{
+    sessionStorage.setItem(ENDING_KEY, JSON.stringify({end, page}));
+  }catch{}
+  location.replace(endingUrl(end, page));
+}
+
+function renderEndingCredits(){
+  const shareUrl = new URL('https://twitter.com/intent/tweet');
+  shareUrl.searchParams.set('text', '「手箱日記」のエンディングにたどり着きました。');
+  shareUrl.searchParams.set('url', new URL('./index.html', location.href).href);
+
+  return `
+    <div class="ending-credits">
+      <div class="ending-mark">END</div>
+      <a class="ending-action" href="${escapeHtml(shareUrl.href)}" target="_blank" rel="noopener noreferrer">Xでシェア</a>
+    </div>
+  `;
 }
 
 function renderCorruptedGate(wrap){
@@ -453,7 +501,7 @@ function renderCorruptedGate(wrap){
   wrap.innerHTML = `
     <div class="article-card special-card">
       <div class="corrupted-label">設問</div>
-      <h1 class="corrupted-question">へびとうまの間にある<span class="corrupted-question-text" data-text="寓話">寓話</span></h1>
+      <h1 class="corrupted-question">巳と午の間にある<span class="corrupted-question-text" data-text="寓話">寓話</span></h1>
       <form id="corruptedGateForm" class="corrupted-gate-form" novalidate autocomplete="off">
         <input id="corruptedAnswer" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="パスワードを入力" />
         <button type="submit" class="corrupted-submit">送信</button>
@@ -474,58 +522,48 @@ function renderCorruptedGate(wrap){
   const form = wrap.querySelector('#corruptedGateForm');
   const input = wrap.querySelector('#corruptedAnswer');
   const msg = wrap.querySelector('#corruptedMsg');
+  const submit = form.querySelector('button[type="submit"]');
   if(input) input.focus();
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if(submit.disabled) return;
     const answer = String(input?.value || '').trim();
     if(!answer){
       if(msg) msg.textContent = '入力してください。';
       return;
     }
+    submit.disabled = true;
     try{
       const data = await verifyCorruptedAnswer(answer);
-      if(data?.result === 'bad'){
-        location.href = '/post.html?id=2024-08-31-bug&mode=back&end=bad';
-        return;
-      }
-      if(data?.result === 'true'){
-        location.href = '/post.html?id=2024-08-31-bug&mode=back&end=true&page=1';
+      if(data?.result === 'bad' || data?.result === 'true'){
+        advanceEnding(data.result);
         return;
       }
       if(msg) msg.textContent = '違います。';
     }catch(err){
       if(msg) msg.textContent = '認証に失敗しました。';
     }
+    submit.disabled = false;
   });
 }
 
-function renderTrueEnd(wrap){
-  applyBackPageTheme();
-  ensureSpecialStyles();
-
-  const page = getSpecialPage();
+function renderTrueEnd(wrap, page){
   const item = TRUE_END_PAGES[page - 1];
-  const prev = page > 1 ? `/post.html?id=2024-08-31-bug&mode=back&end=true&page=${page - 1}` : '';
-  const next = page < 3 ? `/post.html?id=2024-08-31-bug&mode=back&end=true&page=${page + 1}` : '/back';
+  const hasNext = page < TRUE_END_PAGES.length;
 
   wrap.innerHTML = `
     <article class="article-card special-card">
-      <div class="pmeta"><span>True End</span><span>${page} / 3</span></div>
-      <h1 class="ptitle" style="margin-top:10px">${escapeHtml(item.title)}</h1>
+      <div class="end-label">True End ・ ${page} / ${TRUE_END_PAGES.length}</div>
+      <h1 class="ending-title">${escapeHtml(item.title)}</h1>
       <div class="special-body">${nl2paras(item.body)}</div>
-      <nav class="end-nav">
-        ${prev ? `<a href="${prev}">← 前へ</a>` : `<span></span>`}
-        <a href="${next}">${page < 3 ? '次へ →' : '裏ブログへ戻る'}</a>
-      </nav>
+      ${hasNext ? `<div class="ending-next"><button class="ending-action" type="button">次へ →</button></div>` : renderEndingCredits()}
     </article>
   `;
+  wrap.querySelector('.ending-next button')?.addEventListener('click', () => advanceEnding('true', page + 1), {once:true});
 }
 
 function renderBadEnd(wrap, cfg){
-  applyBackPageTheme();
-  ensureSpecialStyles();
-
   const media = (cfg && cfg.media) ? cfg.media : {};
   const base = (cfg && cfg.assets && cfg.assets.baseUrl) ? cfg.assets.baseUrl : '';
   const videoUrl = media.badEndVideo
@@ -539,16 +577,15 @@ function renderBadEnd(wrap, cfg){
   wrap.innerHTML = `
     <article class="article-card special-card">
       <div class="end-label">Bad End</div>
-      <h1 class="ptitle" style="margin-top:10px">私は、ウサギにはなりたくなかった。</h1>
+      <h1 class="ending-title">私は、ウサギにはなりたくなかった。</h1>
       <div class="end-video-wrap">
         ${hasVideo ? `
           <video class="end-video" controls playsinline preload="metadata" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
             <source src="${escapeHtml(videoUrl)}" type="video/mp4" />
           </video>
-        ` : `<div class="end-note">動画URLが未設定です。R2 に動画をアップロードし、<code>/data/config.json</code> の <code>media.badEndVideo</code> を設定してください。</div>`}
+        ` : `<div class="end-note">動画を再生できません。</div>`}
       </div>
-      <div class="end-note">動画推奨配置: <code>blog-assets/videos/bad-end/bad-end.mp4</code> と <code>blog-assets/videos/bad-end/bad-end-poster.jpg</code></div>
-      <nav class="end-nav"><span></span><a href="/back">裏ブログへ戻る</a></nav>
+      ${renderEndingCredits()}
     </article>
   `;
 }
@@ -606,18 +643,30 @@ function renderArticleBody(body, isBack){
     applyBackPageTheme();
   }
 
-  const specialEnd = params.get('end');
   if(p.special === 'password'){
     document.title = `${p.title} | 手箱日記`;
+    const saved = getSavedEnding();
+    const specialEnd = params.get('end');
+    const requestedPage = Number(params.get('page'));
+    const page = Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= TRUE_END_PAGES.length
+      ? requestedPage : 1;
 
-    if(specialEnd === 'true'){
-      document.title = `True End | 手箱日記`;
-      renderTrueEnd(wrap);
+    if(saved && (specialEnd !== saved.end || (saved.end === 'true' && page !== saved.page))){
+      location.replace(endingUrl(saved.end, saved.page));
       return;
     }
-    if(specialEnd === 'bad'){
-      document.title = `Bad End | 手箱日記`;
-      renderBadEnd(wrap, cfg);
+
+    if(specialEnd === 'true' || specialEnd === 'bad'){
+      applyBackPageTheme();
+      ensureSpecialStyles();
+      document.body.classList.add('ending-page');
+      if(specialEnd === 'true'){
+        document.title = 'True End | 手箱日記';
+        renderTrueEnd(wrap, page);
+      }else{
+        document.title = 'Bad End | 手箱日記';
+        renderBadEnd(wrap, cfg);
+      }
       return;
     }
 
