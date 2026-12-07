@@ -103,13 +103,33 @@ function ensureSpecialStyles(){
     html[data-font="sm"] .ending-page .special-body{font-size:14px}
     html[data-font="lg"] .ending-page .special-body{font-size:18px}
     .ending-next{display:flex;justify-content:flex-end;margin-top:26px}
-    .ending-credits{display:grid;justify-items:center;gap:24px;margin-top:clamp(32px, 8vw, 64px);padding:32px 0 16px;border-top:1px solid #2a3140}
-    .ending-mark{padding-left:.35em;color:#f2f5fb;font-size:clamp(36px, 8vw, 64px);font-weight:700;letter-spacing:.35em;line-height:1}
+    .ending-credits{display:grid;justify-items:center;align-content:center;gap:24px;padding:36px 16px;text-align:center}
+    .ending-credits[hidden]{display:none}
+    .ending-mark{padding-left:.35em;color:#f2f5fb;font-size:clamp(42px, 9vw, 72px);font-weight:600;letter-spacing:.35em;line-height:1}
+    .ending-last-chapter .special-body p:last-child{margin:clamp(48px, 10vw, 96px) 0 0;text-align:center;font-family:serif;font-size:1.25em;letter-spacing:.08em}
+    .ending-credits--true{min-height:230px;margin-top:clamp(44px, 9vw, 84px);background:radial-gradient(ellipse at 50% 52%, #171e29 0%, transparent 72%),#050608}
+    .ending-credits--true::before{content:"";width:56px;height:1px;background:#77869b}
+    .ending-credits--true .ending-mark{font-family:Georgia,serif}
+    .ending-credits--waiting{opacity:0;pointer-events:none}
+    .ending-video-stage{display:grid;place-items:center;min-height:230px;margin-top:24px;border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
+    .ending-video-stage > *{grid-area:1 / 1}
+    .ending-credits--bad{place-self:stretch;background:#030303;z-index:1}
+    .ending-credits--bad .ending-mark{font-family:ui-monospace,monospace;color:#e8ddd9}
+    .ending-skip{display:block;margin:12px 0 0 auto;padding:6px 0;border:0;background:none;color:#aeb7c9;font:inherit;text-decoration:underline;cursor:pointer}
+    .ending-skip[hidden]{display:none}
+    @media (prefers-reduced-motion:no-preference){
+      .ending-credits--true.ending-credits--revealed{animation:ending-appear 1.4s .4s both}
+      .ending-credits--bad.ending-credits--revealed{animation:ending-blackout .8s ease-out both}
+      .ending-credits--bad.ending-credits--revealed .ending-mark{animation:ending-appear .85s .85s both}
+      .ending-credits--revealed .ending-action{animation:ending-appear .65s 1.5s both}
+      .ending-credits--true.ending-credits--revealed:focus-within,.ending-credits--revealed .ending-action:focus{animation:none}
+      @keyframes ending-appear{from{opacity:0}to{opacity:1}}
+      @keyframes ending-blackout{from{background-color:transparent}to{background-color:#030303}}
+    }
     .ending-page .ending-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid #aeb7c9;border-radius:8px;background:#0a0b0e;color:#f2f5fb;font:inherit;text-decoration:none;cursor:pointer}
     .ending-page .ending-action:hover{background:#202532}
     .ending-page .ending-action:focus-visible{outline:2px solid #8fb6ff;outline-offset:4px}
-    .end-video-wrap{margin-top:24px;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;background:#000}
-    .end-video{display:block;width:100%;height:auto;background:#000;border-radius:8px}
+    .end-video{display:block;width:100%;height:auto;background:#000}
     .end-note{margin-top:12px;color:#aeb7c9;font-size:13px;line-height:1.8}
   `;
   document.head.appendChild(style);
@@ -481,13 +501,13 @@ function advanceEnding(end, page = 1){
   location.replace(endingUrl(end, page));
 }
 
-function renderEndingCredits(){
+function renderEndingCredits(kind, hidden = false){
   const shareUrl = new URL('https://twitter.com/intent/tweet');
   shareUrl.searchParams.set('text', '「手箱日記」のエンディングにたどり着きました。');
   shareUrl.searchParams.set('url', new URL('./index.html', location.href).href);
 
   return `
-    <div class="ending-credits">
+    <div class="ending-credits ending-credits--${kind}" ${hidden ? 'hidden' : ''}>
       <div class="ending-mark">END</div>
       <a class="ending-action" href="${escapeHtml(shareUrl.href)}" target="_blank" rel="noopener noreferrer">Xでシェア</a>
     </div>
@@ -553,14 +573,31 @@ function renderTrueEnd(wrap, page){
   const hasNext = page < TRUE_END_PAGES.length;
 
   wrap.innerHTML = `
-    <article class="article-card special-card">
+    <article class="article-card special-card${hasNext ? '' : ' ending-last-chapter'}">
       <div class="end-label">True End ・ ${page} / ${TRUE_END_PAGES.length}</div>
       <h1 class="ending-title">${escapeHtml(item.title)}</h1>
       <div class="special-body">${nl2paras(item.body)}</div>
-      ${hasNext ? `<div class="ending-next"><button class="ending-action" type="button">次へ →</button></div>` : renderEndingCredits()}
+      ${hasNext ? `<div class="ending-next"><button class="ending-action" type="button">次へ →</button></div>` : renderEndingCredits('true')}
     </article>
   `;
-  wrap.querySelector('.ending-next button')?.addEventListener('click', () => advanceEnding('true', page + 1), {once:true});
+  if(hasNext){
+    wrap.querySelector('.ending-next button').addEventListener('click', () => advanceEnding('true', page + 1), {once:true});
+    return;
+  }
+
+  if(typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const credits = wrap.querySelector('.ending-credits');
+  credits.classList.add('ending-credits--waiting');
+  const observer = new IntersectionObserver(([entry]) => {
+    if(!entry.isIntersecting) return;
+    observer.disconnect();
+    credits.classList.replace('ending-credits--waiting', 'ending-credits--revealed');
+  }, {rootMargin:'0px 0px -48px 0px'});
+  observer.observe(credits);
+  credits.addEventListener('focusin', () => {
+    observer.disconnect();
+    credits.classList.remove('ending-credits--waiting');
+  }, {once:true});
 }
 
 function renderBadEnd(wrap, cfg){
@@ -572,22 +609,56 @@ function renderBadEnd(wrap, cfg){
   const posterUrl = media.badEndPoster
     ? resolveAssetUrl(cfg, media.badEndPoster)
     : (base ? joinUrlLocal(base, 'blog-assets/videos/bad-end/bad-end-poster.jpg') : '');
-  const hasVideo = !!videoUrl;
+  const saved = getSavedEnding();
+  const completed = saved?.end === 'bad' && saved.completed === true;
+  const hasVideo = !!videoUrl && !completed;
 
   wrap.innerHTML = `
     <article class="article-card special-card">
       <div class="end-label">Bad End</div>
       <h1 class="ending-title">私は、ウサギにはなりたくなかった。</h1>
-      <div class="end-video-wrap">
+      <div class="ending-video-stage">
         ${hasVideo ? `
           <video class="end-video" controls playsinline preload="metadata" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
             <source src="${escapeHtml(videoUrl)}" type="video/mp4" />
           </video>
-        ` : `<div class="end-note">動画を再生できません。</div>`}
+        ` : ''}
+        ${renderEndingCredits('bad', hasVideo)}
       </div>
-      ${renderEndingCredits()}
+      ${hasVideo ? '<button class="ending-skip" type="button">動画をスキップ</button>' : ''}
+      <div class="end-note" ${videoUrl || completed ? 'hidden' : ''}>動画を再生できません。</div>
     </article>
   `;
+
+  if(!hasVideo) return;
+  const video = wrap.querySelector('.end-video');
+  const skip = wrap.querySelector('.ending-skip');
+  const credits = wrap.querySelector('.ending-credits');
+
+  function finishEnding(failed = false){
+    if(!credits.hidden) return;
+    const restoreFocus = document.activeElement === skip || document.activeElement === video;
+    video.pause();
+    video.inert = true;
+    video.controls = false;
+    skip.hidden = true;
+    if(failed){
+      wrap.querySelector('.end-note').hidden = false;
+    }else{
+      credits.classList.add('ending-credits--revealed');
+      if(saved?.end === 'bad'){
+        try{
+          sessionStorage.setItem(ENDING_KEY, JSON.stringify({...saved, completed:true}));
+        }catch{}
+      }
+    }
+    credits.hidden = false;
+    if(restoreFocus) credits.querySelector('a').focus({preventScroll:true});
+  }
+
+  video.addEventListener('ended', () => finishEnding(), {once:true});
+  skip.addEventListener('click', () => finishEnding(), {once:true});
+  video.addEventListener('error', () => finishEnding(true), {capture:true});
 }
 
 function fixBackHeaderLinks(){
