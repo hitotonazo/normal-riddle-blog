@@ -102,11 +102,11 @@ function ensureSpecialStyles(){
     .ending-page .special-body{font-size:16px}
     html[data-font="sm"] .ending-page .special-body{font-size:14px}
     html[data-font="lg"] .ending-page .special-body{font-size:18px}
-    .ending-next{display:flex;justify-content:flex-end;margin-top:26px}
+    .ending-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:26px}
     .ending-last-chapter .special-body p:last-child{margin:clamp(48px, 10vw, 96px) 0 0;text-align:center;font-family:serif;font-size:1.25em;letter-spacing:.08em}
     .ending-last-chapter .ending-next{justify-content:center;margin-top:clamp(32px, 8vw, 64px)}
     .ending-video-stage{margin-top:24px;border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
-    .ending-skip{display:block;margin:12px 0 0 auto;padding:6px 0;border:0;background:none;color:#aeb7c9;font:inherit;text-decoration:underline;cursor:pointer}
+    .ending-page .ending-skip{display:block;width:max-content;margin:12px 0 0 auto;padding:6px 0;color:#aeb7c9;text-underline-offset:.2em}
     body.ending-finale .topbar,body.ending-finale .footer{display:none}
     body.ending-finale .page,body.ending-finale .post-only{max-width:none;margin:0;padding:0;transform:none}
     .ending-window{display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:clamp(20px, 5vw, 72px);background:#030303;color:#eee8e5;text-align:center}
@@ -117,6 +117,8 @@ function ensureSpecialStyles(){
     .ending-window-mark{margin:0;padding-left:.18em;font:600 clamp(36px, 10vw, 94px)/1.1 ui-monospace,monospace;letter-spacing:.18em}
     .ending-window--true .ending-window-mark{font-family:Georgia,serif}
     .ending-window-share{margin-top:clamp(24px, 6vw, 48px)}
+    .ending-return{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 22px;margin-top:20px}
+    .ending-return a{color:#b7bcc7;text-underline-offset:.2em}
     .ending-window [hidden]{display:none !important}
     @media (prefers-reduced-motion:no-preference){
       .ending-window-quote,.ending-window-mark,.ending-window-share{animation:ending-appear .75s both}
@@ -472,43 +474,19 @@ const TRUE_END_PAGES = [
   }
 ];
 
-const ENDING_KEY = 'takumi_ending';
-
-function getSavedEnding(){
-  try{
-    const saved = JSON.parse(sessionStorage.getItem(ENDING_KEY));
-    if(saved?.end === 'bad') return saved;
-    if(saved?.end === 'true' && Number.isInteger(saved.page) && TRUE_END_PAGES[saved.page - 1]) return saved;
-  }catch{}
-  return null;
-}
-
-function endingUrl(end, page){
+function endingUrl(end, page = 1, finale = false){
   const url = new URL(location.href);
   url.searchParams.set('mode', 'back');
-  url.searchParams.set('end', end);
+  url.searchParams.delete('end');
   url.searchParams.delete('page');
+  url.searchParams.delete('finale');
+  if(end) url.searchParams.set('end', end);
   if(end === 'true') url.searchParams.set('page', page);
+  if(finale) url.searchParams.set('finale', '1');
   return url.href;
 }
 
-function advanceEnding(end, page = 1){
-  try{
-    sessionStorage.setItem(ENDING_KEY, JSON.stringify({end, page}));
-  }catch{}
-  location.replace(endingUrl(end, page));
-}
-
-function renderEndingWindow(wrap, kind, quote){
-  if(wrap.querySelector('.ending-window')) return;
-
-  const saved = getSavedEnding();
-  if(saved?.end === kind && !saved.completed){
-    try{
-      sessionStorage.setItem(ENDING_KEY, JSON.stringify({...saved, completed:true}));
-    }catch{}
-  }
-
+function renderEndingWindow(wrap, kind, quote, page){
   const shareUrl = new URL('https://twitter.com/intent/tweet');
   shareUrl.searchParams.set('text', '「手箱日記」のエンディングにたどり着きました。');
   shareUrl.searchParams.set('url', new URL('./index.html', location.href).href);
@@ -525,6 +503,10 @@ function renderEndingWindow(wrap, kind, quote){
         </div>
         <div class="ending-window-share" hidden>
           <a class="ending-action" href="${escapeHtml(shareUrl.href)}" target="_blank" rel="noopener noreferrer">Xでシェア</a>
+          <nav class="ending-return" aria-label="エンディングから戻る">
+            <a href="${escapeHtml(endingUrl(kind, page))}">${isBad ? '動画に戻る' : '最終章に戻る'}</a>
+            <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
+          </nav>
         </div>
       </div>
     </section>
@@ -573,6 +555,9 @@ function renderCorruptedGate(wrap){
   const msg = wrap.querySelector('#corruptedMsg');
   const submit = form.querySelector('button[type="submit"]');
   if(input) input.focus();
+  window.addEventListener('pageshow', (event) => {
+    if(event.persisted) submit.disabled = false;
+  });
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -586,7 +571,7 @@ function renderCorruptedGate(wrap){
     try{
       const data = await verifyCorruptedAnswer(answer);
       if(data?.result === 'bad' || data?.result === 'true'){
-        advanceEnding(data.result);
+        location.assign(endingUrl(data.result));
         return;
       }
       if(msg) msg.textContent = '違います。';
@@ -597,13 +582,12 @@ function renderCorruptedGate(wrap){
   });
 }
 
-function renderTrueEnd(wrap, page){
+function renderTrueEnd(wrap, page, finale){
   const item = TRUE_END_PAGES[page - 1];
   const hasNext = page < TRUE_END_PAGES.length;
-  const saved = getSavedEnding();
-  const quote = item.body.split(/\n{2,}/).at(-1).trim();
-  if(!hasNext && saved?.end === 'true' && saved.completed){
-    renderEndingWindow(wrap, 'true', quote);
+  if(!hasNext && finale){
+    const quote = item.body.split(/\n{2,}/).at(-1).trim();
+    renderEndingWindow(wrap, 'true', quote, page);
     return;
   }
 
@@ -612,19 +596,23 @@ function renderTrueEnd(wrap, page){
       <div class="end-label">${page} / ${TRUE_END_PAGES.length}</div>
       <h1 class="ending-title">${escapeHtml(item.title)}</h1>
       <div class="special-body">${nl2paras(item.body)}</div>
-      <div class="ending-next"><button class="ending-action" type="button">${hasNext ? '次へ →' : '結末へ'}</button></div>
+      <nav class="ending-next" aria-label="章の移動">
+        ${page > 1 ? `<a class="ending-action" href="${escapeHtml(endingUrl('true', page - 1))}">← 前へ</a>` : ''}
+        <a class="ending-action" href="${escapeHtml(endingUrl('true', hasNext ? page + 1 : page, !hasNext))}">${hasNext ? '次へ →' : '結末へ'}</a>
+      </nav>
+      <nav class="ending-return" aria-label="設問へ戻る">
+        <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
+      </nav>
     </article>
   `;
-  wrap.querySelector('.ending-next button').addEventListener('click', () => {
-    if(hasNext){
-      advanceEnding('true', page + 1);
-    }else{
-      renderEndingWindow(wrap, 'true', quote);
-    }
-  }, {once:true});
 }
 
-function renderBadEnd(wrap, cfg){
+function renderBadEnd(wrap, cfg, finale){
+  if(finale){
+    renderEndingWindow(wrap, 'bad', 'わたしはうさぎにはなりたくなかった');
+    return;
+  }
+
   const media = (cfg && cfg.media) ? cfg.media : {};
   const base = (cfg && cfg.assets && cfg.assets.baseUrl) ? cfg.assets.baseUrl : '';
   const videoUrl = media.badEndVideo
@@ -633,13 +621,6 @@ function renderBadEnd(wrap, cfg){
   const posterUrl = media.badEndPoster
     ? resolveAssetUrl(cfg, media.badEndPoster)
     : (base ? joinUrlLocal(base, 'blog-assets/videos/bad-end/bad-end-poster.jpg') : '');
-  const saved = getSavedEnding();
-  const openFinale = () => renderEndingWindow(wrap, 'bad', 'わたしはうさぎにはなりたくなかった');
-  if(saved?.end === 'bad' && saved.completed){
-    openFinale();
-    return;
-  }
-
   wrap.innerHTML = `
     <article class="article-card special-card">
       <h1 class="ending-title">最後の映像</h1>
@@ -651,19 +632,17 @@ function renderBadEnd(wrap, cfg){
         </div>
       ` : ''}
       <div class="end-note" ${videoUrl ? 'hidden' : ''}>動画を再生できません。</div>
-      <button class="ending-skip" type="button">${videoUrl ? '動画をスキップ' : '結末へ'}</button>
+      <a class="ending-skip" href="${escapeHtml(endingUrl('bad', 1, true))}">${videoUrl ? '動画をスキップ' : '結末へ'}</a>
+      <nav class="ending-return" aria-label="設問へ戻る">
+        <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
+      </nav>
     </article>
   `;
 
   const video = wrap.querySelector('.end-video');
   const skip = wrap.querySelector('.ending-skip');
   const note = wrap.querySelector('.end-note');
-  skip.addEventListener('click', () => {
-    video?.pause();
-    openFinale();
-  }, {once:true});
-
-  video?.addEventListener('ended', openFinale, {once:true});
+  video?.addEventListener('ended', () => location.assign(skip.href));
   video?.addEventListener('error', () => {
     note.hidden = false;
     skip.textContent = '結末へ';
@@ -725,16 +704,11 @@ function renderArticleBody(body, isBack){
 
   if(p.special === 'password'){
     document.title = `${p.title} | 手箱日記`;
-    const saved = getSavedEnding();
     const specialEnd = params.get('end');
+    const finale = params.get('finale') === '1';
     const requestedPage = Number(params.get('page'));
     const page = Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= TRUE_END_PAGES.length
       ? requestedPage : 1;
-
-    if(saved && (specialEnd !== saved.end || (saved.end === 'true' && page !== saved.page))){
-      location.replace(endingUrl(saved.end, saved.page));
-      return;
-    }
 
     if(specialEnd === 'true' || specialEnd === 'bad'){
       applyBackPageTheme();
@@ -742,10 +716,10 @@ function renderArticleBody(body, isBack){
       document.body.classList.add('ending-page');
       if(specialEnd === 'true'){
         document.title = '手箱日記';
-        renderTrueEnd(wrap, page);
+        renderTrueEnd(wrap, page, finale);
       }else{
         document.title = '最後の映像 | 手箱日記';
-        renderBadEnd(wrap, cfg);
+        renderBadEnd(wrap, cfg, finale);
       }
       return;
     }
