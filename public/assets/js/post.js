@@ -106,6 +106,13 @@ function ensureSpecialStyles(){
     .ending-last-chapter .special-body p:last-child{margin:clamp(48px, 10vw, 96px) 0 0;text-align:center;font-family:serif;font-size:1.25em;letter-spacing:.08em}
     .ending-last-chapter .ending-next{justify-content:center;margin-top:clamp(32px, 8vw, 64px)}
     .ending-video-stage{margin-top:24px;border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
+    .ending-video-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px 12px max(8px, env(safe-area-inset-bottom))}
+    .ending-volume-note{margin:0;color:#ff5c5c;font-weight:700}
+    .ending-video-stage:fullscreen,.ending-video-stage--expanded{display:grid;grid-template-rows:minmax(0,1fr) auto;width:100%;height:100%;margin:0;border:0;border-radius:0}
+    .ending-video-stage:fullscreen .end-video,.ending-video-stage--expanded .end-video{height:100%;object-fit:contain}
+    .ending-video-stage--expanded{position:fixed;inset:0;z-index:1000}
+    body.ending-video-expanded{overflow:hidden}
+    body.ending-video-expanded main{transform:none}
     .ending-page .ending-skip{display:block;width:max-content;margin:12px 0 0 auto;padding:6px 0;color:#aeb7c9;text-underline-offset:.2em}
     body.ending-finale .topbar,body.ending-finale .footer{display:none}
     body.ending-finale .page,body.ending-finale .post-only{max-width:none;margin:0;padding:0;transform:none}
@@ -626,9 +633,13 @@ function renderBadEnd(wrap, cfg, finale){
       <h1 class="ending-title">最後の映像</h1>
       ${videoUrl ? `
         <div class="ending-video-stage">
-          <video class="end-video" controls playsinline preload="metadata" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
+          <video class="end-video" controls controlslist="nofullscreen" playsinline preload="metadata" aria-describedby="ending-volume-note" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
             <source src="${escapeHtml(videoUrl)}" type="video/mp4" />
           </video>
+          <div class="ending-video-toolbar">
+            <p id="ending-volume-note" class="ending-volume-note">※音量注意</p>
+            <button class="ending-action ending-fullscreen" type="button">全画面表示</button>
+          </div>
         </div>
       ` : ''}
       <div class="end-note" ${videoUrl ? 'hidden' : ''}>動画を再生できません。</div>
@@ -640,10 +651,57 @@ function renderBadEnd(wrap, cfg, finale){
   `;
 
   const video = wrap.querySelector('.end-video');
+  if(!video) return;
+
   const skip = wrap.querySelector('.ending-skip');
   const note = wrap.querySelector('.end-note');
-  video?.addEventListener('ended', () => location.assign(skip.href));
-  video?.addEventListener('error', () => {
+  const stage = wrap.querySelector('.ending-video-stage');
+  const fullscreen = wrap.querySelector('.ending-fullscreen');
+  const expandedClass = 'ending-video-stage--expanded';
+
+  function updateFullscreenLabel(){
+    const expanded = document.fullscreenElement === stage || stage.classList.contains(expandedClass);
+    fullscreen.textContent = expanded ? '全画面を終了' : '全画面表示';
+  }
+
+  function setExpanded(expanded){
+    stage.classList.toggle(expandedClass, expanded);
+    document.body.classList.toggle('ending-video-expanded', expanded);
+    updateFullscreenLabel();
+  }
+
+  fullscreen.addEventListener('click', async () => {
+    if(document.fullscreenElement === stage){
+      await document.exitFullscreen();
+      return;
+    }
+    if(stage.classList.contains(expandedClass)){
+      setExpanded(false);
+      return;
+    }
+    if(stage.requestFullscreen){
+      try{
+        await stage.requestFullscreen();
+        return;
+      }catch{}
+    }
+    setExpanded(true);
+  });
+  stage.addEventListener('fullscreenchange', updateFullscreenLabel);
+  document.addEventListener('keydown', (event) => {
+    if(event.key === 'Escape' && stage.classList.contains(expandedClass)){
+      setExpanded(false);
+      fullscreen.focus();
+    }
+  });
+
+  video.addEventListener('ended', () => {
+    setExpanded(false);
+    location.assign(skip.href);
+  });
+  video.addEventListener('error', () => {
+    if(document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+    setExpanded(false);
     note.hidden = false;
     skip.textContent = '結末へ';
   }, {capture:true, once:true});
