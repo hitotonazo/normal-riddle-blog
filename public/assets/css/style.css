@@ -26,6 +26,7 @@ a:hover{text-decoration:underline}
 .hero{border-bottom:1px solid var(--line);background:var(--soft)}
 .hero-inner{max-width:var(--container);margin:0 auto;padding:18px 14px}
 .hero-img{width:100%;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#fff}
+.hero-img img{display:block;width:100%;height:auto}
 .navrow{max-width:var(--container);margin:0 auto;padding:10px 14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .navitem{font-size:13px;color:#333;display:flex;gap:8px;align-items:center}
 .navitem::before{content:"";width:8px;height:8px;border-radius:2px;background:#cfcfcf;display:inline-block}
@@ -179,8 +180,6 @@ body.back .font-btn[aria-pressed="true"]{background:#0f1115}
 
 /* UI images from R2 */
 .hero-media{ margin: 0 0 16px; border-radius: 8px; overflow: hidden; background: #f3f3f3; }
-.hero-img{ width: 100%; height: 260px; object-fit: cover; display: block; }
-@media (min-width: 900px){ .hero-img{ height: 300px; } }
 .avatar-img{ width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 
 
@@ -345,7 +344,6 @@ html{ background-color: #000; }
 
 
 /* === Mobile hero sizing === */
-.hero-img img{display:block;width:100%;height:auto}
 @media (max-width: 560px){
   .hero-inner{padding:12px 10px}
   .hero-img{border-radius:10px}

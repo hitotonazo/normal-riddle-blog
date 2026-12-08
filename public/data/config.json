@@ -22,7 +22,7 @@
     }
   },
   "media": {
-    "badEndVideo": "blog-assets/videos/bad-end/bad-end.mp4",
+    "badEndVideo": "/assets/video/bad-end-33s.mp4",
     "badEndPoster": "blog-assets/videos/bad-end/bad-end-poster.jpg"
   }
 }

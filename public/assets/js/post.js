@@ -111,12 +111,10 @@ function ensureSpecialStyles(){
     body.ending-player .page{max-width:1000px;padding:clamp(16px, 4vw, 40px)}
     body.ending-player .post-only{max-width:none;transform:none}
     .ending-player-content{text-align:center}
-    .ending-video-stage{margin-top:20px;border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
+    .ending-video-stage{border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
     .ending-volume-note{margin:0;padding:10px 12px;color:#ff5c5c;font-weight:700}
     .ending-player-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:20px 0}
     .ending-player-content [hidden]{display:none !important}
-    .ending-player-message{margin-top:24px}
-    .ending-player-message .ending-window-mark{font-size:clamp(28px, 7vw, 54px)}
     body.ending-finale .page,body.ending-finale .post-only{max-width:none;margin:0;padding:0;transform:none}
     .ending-window{display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:clamp(20px, 5vw, 72px);background:#030303;color:#eee8e5;text-align:center}
     .ending-window:focus{outline:none}
@@ -638,10 +636,9 @@ function renderBadEnd(wrap, cfg){
     watched = localStorage.getItem(watchedKey) === '1';
   }catch{}
   const media = (cfg && cfg.media) ? cfg.media : {};
+  const videoPath = media.badEndVideo || '/assets/video/bad-end-33s.mp4';
+  const videoUrl = videoPath.startsWith('/') ? videoPath : resolveAssetUrl(cfg, videoPath);
   const base = (cfg && cfg.assets && cfg.assets.baseUrl) ? cfg.assets.baseUrl : '';
-  const videoUrl = media.badEndVideo
-    ? resolveAssetUrl(cfg, media.badEndVideo)
-    : (base ? joinUrlLocal(base, 'blog-assets/videos/bad-end/bad-end.mp4') : '');
   const posterUrl = media.badEndPoster
     ? resolveAssetUrl(cfg, media.badEndPoster)
     : (base ? joinUrlLocal(base, 'blog-assets/videos/bad-end/bad-end-poster.jpg') : '');
@@ -650,21 +647,14 @@ function renderBadEnd(wrap, cfg){
 
   wrap.innerHTML = `
     <article class="ending-player-content">
-      <h1 class="ending-title">最後の映像</h1>
-      ${videoUrl ? `
-        <div class="ending-video-stage">
-          <video class="end-video" controls playsinline preload="metadata" aria-describedby="ending-volume-note" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
-            <source src="${escapeHtml(videoUrl)}" type="video/mp4" />
-          </video>
-          <p id="ending-volume-note" class="ending-volume-note">※音量注意</p>
-        </div>
-      ` : ''}
-      <div class="end-note" ${videoUrl ? 'hidden' : ''}>動画を再生できません。</div>
-      <div class="ending-player-message" aria-live="polite" aria-atomic="true">
-        <p class="ending-window-quote" hidden>わたしはうさぎにはなりたくなかった</p>
-        <h2 class="ending-window-mark" hidden>BAD END</h2>
+      <div class="ending-video-stage">
+        <video class="end-video" controls playsinline preload="metadata" aria-describedby="ending-volume-note" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
+          <source src="${escapeHtml(videoUrl)}" type="video/mp4" />
+        </video>
+        <p id="ending-volume-note" class="ending-volume-note">※音量注意</p>
       </div>
-      <nav class="ending-player-actions" aria-label="動画のあと" ${watched || !videoUrl ? '' : 'hidden'}>
+      <div class="end-note" hidden>動画を再生できません。</div>
+      <nav class="ending-player-actions" aria-label="動画のあと" ${watched ? '' : 'hidden'}>
         <a class="ending-action ending-player-back" href="/back">ブログに戻る</a>
         <a class="ending-action ending-player-share" href="${escapeHtml(endingShareUrl())}" target="_blank" rel="noopener noreferrer" ${watched ? '' : 'hidden'}>Xで共有</a>
       </nav>
@@ -680,12 +670,8 @@ function renderBadEnd(wrap, cfg){
   });
 
   const video = wrap.querySelector('.end-video');
-  if(!video) return;
-
   const actions = wrap.querySelector('.ending-player-actions');
   const share = wrap.querySelector('.ending-player-share');
-  const line = wrap.querySelector('.ending-window-quote');
-  const mark = wrap.querySelector('.ending-window-mark');
 
   video.addEventListener('ended', () => {
     try{
@@ -693,12 +679,6 @@ function renderBadEnd(wrap, cfg){
     }catch{}
     actions.hidden = false;
     share.hidden = false;
-    line.hidden = false;
-    setTimeout(() => {
-      line.hidden = true;
-      mark.hidden = false;
-      document.title = 'BAD END | 手箱日記';
-    }, 2400);
   }, {once:true});
   video.addEventListener('error', () => {
     wrap.querySelector('.end-note').hidden = false;
@@ -771,11 +751,10 @@ function renderArticleBody(body, isBack){
       applyBackPageTheme();
       ensureSpecialStyles();
       document.body.classList.add('ending-page');
+      document.title = '手箱日記';
       if(specialEnd === 'true'){
-        document.title = '手箱日記';
         renderTrueEnd(wrap, page, finale);
       }else{
-        document.title = '最後の映像 | 手箱日記';
         renderBadEnd(wrap, cfg);
       }
       return;
