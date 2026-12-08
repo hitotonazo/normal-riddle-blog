@@ -105,16 +105,18 @@ function ensureSpecialStyles(){
     .ending-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:26px}
     .ending-last-chapter .special-body p:last-child{margin:clamp(48px, 10vw, 96px) 0 0;text-align:center;font-family:serif;font-size:1.25em;letter-spacing:.08em}
     .ending-last-chapter .ending-next{justify-content:center;margin-top:clamp(32px, 8vw, 64px)}
-    .ending-video-stage{margin-top:24px;border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
-    .ending-video-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px 12px max(8px, env(safe-area-inset-bottom))}
-    .ending-volume-note{margin:0;color:#ff5c5c;font-weight:700}
-    .ending-video-stage:fullscreen,.ending-video-stage--expanded{display:grid;grid-template-rows:minmax(0,1fr) auto;width:100%;height:100%;margin:0;border:0;border-radius:0}
-    .ending-video-stage:fullscreen .end-video,.ending-video-stage--expanded .end-video{height:100%;object-fit:contain}
-    .ending-video-stage--expanded{position:fixed;inset:0;z-index:1000}
-    body.ending-video-expanded{overflow:hidden}
-    body.ending-video-expanded main{transform:none}
-    .ending-page .ending-skip{display:block;width:max-content;margin:12px 0 0 auto;padding:6px 0;color:#aeb7c9;text-underline-offset:.2em}
-    body.ending-finale .topbar,body.ending-finale .footer{display:none}
+    .corrupted-video-link{display:inline-block;margin-top:8px}
+    .corrupted-video-link[hidden]{display:none}
+    body.ending-player .topbar,body.ending-player .footer,body.ending-finale .topbar,body.ending-finale .footer{display:none}
+    body.ending-player .page{max-width:1000px;padding:clamp(16px, 4vw, 40px)}
+    body.ending-player .post-only{max-width:none;transform:none}
+    .ending-player-content{text-align:center}
+    .ending-video-stage{margin-top:20px;border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
+    .ending-volume-note{margin:0;padding:10px 12px;color:#ff5c5c;font-weight:700}
+    .ending-player-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:20px 0}
+    .ending-player-content [hidden]{display:none !important}
+    .ending-player-message{margin-top:24px}
+    .ending-player-message .ending-window-mark{font-size:clamp(28px, 7vw, 54px)}
     body.ending-finale .page,body.ending-finale .post-only{max-width:none;margin:0;padding:0;transform:none}
     .ending-window{display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:clamp(20px, 5vw, 72px);background:#030303;color:#eee8e5;text-align:center}
     .ending-window:focus{outline:none}
@@ -136,7 +138,7 @@ function ensureSpecialStyles(){
     .ending-page .ending-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid #aeb7c9;border-radius:8px;background:#0a0b0e;color:#f2f5fb;font:inherit;text-decoration:none;cursor:pointer}
     .ending-page .ending-action:hover{background:#202532}
     .ending-page .ending-action:focus-visible{outline:2px solid #8fb6ff;outline-offset:4px}
-    .end-video{display:block;width:100%;height:auto;background:#000}
+    .end-video{display:block;width:100%;max-height:62svh;height:auto;object-fit:contain;background:#000}
     .end-note{margin-top:12px;color:#aeb7c9;font-size:13px;line-height:1.8}
   `;
   document.head.appendChild(style);
@@ -493,25 +495,27 @@ function endingUrl(end, page = 1, finale = false){
   return url.href;
 }
 
-function renderEndingWindow(wrap, kind, quote, page){
+function endingShareUrl(){
   const shareUrl = new URL('https://twitter.com/intent/tweet');
   shareUrl.searchParams.set('text', '「手箱日記」のエンディングにたどり着きました。');
   shareUrl.searchParams.set('url', new URL('./index.html', location.href).href);
-  const isBad = kind === 'bad';
+  return shareUrl.href;
+}
 
+function renderEndingWindow(wrap, quote, page){
   document.body.classList.add('ending-finale');
   if(window.__takumiBgm) window.__takumiBgm.muted = true;
   wrap.innerHTML = `
-    <section class="ending-window ending-window--${kind}" aria-label="エンディング" aria-describedby="ending-window-quote" tabindex="-1">
+    <section class="ending-window ending-window--true" aria-label="エンディング" aria-describedby="ending-window-quote" tabindex="-1">
       <div class="ending-window-inner">
         <div aria-live="polite" aria-atomic="true">
           <p id="ending-window-quote" class="ending-window-quote">${escapeHtml(quote)}</p>
-          <h1 class="ending-window-mark" hidden>${isBad ? 'BAD END' : 'TRUE END'}</h1>
+          <h1 class="ending-window-mark" hidden>TRUE END</h1>
         </div>
         <div class="ending-window-share" hidden>
-          <a class="ending-action" href="${escapeHtml(shareUrl.href)}" target="_blank" rel="noopener noreferrer">Xでシェア</a>
+          <a class="ending-action" href="${escapeHtml(endingShareUrl())}" target="_blank" rel="noopener noreferrer">Xでシェア</a>
           <nav class="ending-return" aria-label="エンディングから戻る">
-            <a href="${escapeHtml(endingUrl(kind, page))}">${isBad ? '動画に戻る' : '最終章に戻る'}</a>
+            <a href="${escapeHtml(endingUrl('true', page))}">最終章に戻る</a>
             <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
           </nav>
         </div>
@@ -529,7 +533,7 @@ function renderEndingWindow(wrap, kind, quote, page){
     mark.hidden = false;
     document.title = `${mark.textContent} | 手箱日記`;
     setTimeout(() => { share.hidden = false; }, 800);
-  }, isBad ? 2400 : 3200);
+  }, 3200);
 }
 
 function renderCorruptedGate(wrap){
@@ -545,6 +549,7 @@ function renderCorruptedGate(wrap){
         <button type="submit" class="corrupted-submit">送信</button>
       </form>
       <div id="corruptedMsg" class="corrupted-msg" aria-live="polite"></div>
+      <a class="corrupted-video-link" target="_blank" rel="noopener" hidden>別ウィンドウで動画を開く</a>
       <div class="corrupted-back-wrap"><a class="corrupted-back-btn" href="/back">戻る</a></div>
     </div>
   `;
@@ -561,6 +566,11 @@ function renderCorruptedGate(wrap){
   const input = wrap.querySelector('#corruptedAnswer');
   const msg = wrap.querySelector('#corruptedMsg');
   const submit = form.querySelector('button[type="submit"]');
+  const videoLink = wrap.querySelector('.corrupted-video-link');
+  const openVideo = () => window.open(videoLink.href, '_blank', 'popup,width=960,height=720');
+  videoLink.addEventListener('click', (event) => {
+    if(openVideo()) event.preventDefault();
+  });
   if(input) input.focus();
   window.addEventListener('pageshow', (event) => {
     if(event.persisted) submit.disabled = false;
@@ -575,13 +585,20 @@ function renderCorruptedGate(wrap){
       return;
     }
     submit.disabled = true;
+    videoLink.hidden = true;
     try{
       const data = await verifyCorruptedAnswer(answer);
-      if(data?.result === 'bad' || data?.result === 'true'){
-        location.assign(endingUrl(data.result));
+      if(data?.result === 'bad'){
+        videoLink.href = endingUrl('bad');
+        const player = openVideo();
+        msg.textContent = player ? '' : '下のリンクから動画を開いてください。';
+        videoLink.hidden = false;
+      }else if(data?.result === 'true'){
+        location.assign(endingUrl('true'));
         return;
+      }else{
+        msg.textContent = '違います。';
       }
-      if(msg) msg.textContent = '違います。';
     }catch(err){
       if(msg) msg.textContent = '認証に失敗しました。';
     }
@@ -594,7 +611,7 @@ function renderTrueEnd(wrap, page, finale){
   const hasNext = page < TRUE_END_PAGES.length;
   if(!hasNext && finale){
     const quote = item.body.split(/\n{2,}/).at(-1).trim();
-    renderEndingWindow(wrap, 'true', quote, page);
+    renderEndingWindow(wrap, quote, page);
     return;
   }
 
@@ -614,12 +631,12 @@ function renderTrueEnd(wrap, page, finale){
   `;
 }
 
-function renderBadEnd(wrap, cfg, finale){
-  if(finale){
-    renderEndingWindow(wrap, 'bad', 'わたしはうさぎにはなりたくなかった');
-    return;
-  }
-
+function renderBadEnd(wrap, cfg){
+  const watchedKey = 'takumi_bad_video_watched';
+  let watched = false;
+  try{
+    watched = localStorage.getItem(watchedKey) === '1';
+  }catch{}
   const media = (cfg && cfg.media) ? cfg.media : {};
   const base = (cfg && cfg.assets && cfg.assets.baseUrl) ? cfg.assets.baseUrl : '';
   const videoUrl = media.badEndVideo
@@ -628,82 +645,64 @@ function renderBadEnd(wrap, cfg, finale){
   const posterUrl = media.badEndPoster
     ? resolveAssetUrl(cfg, media.badEndPoster)
     : (base ? joinUrlLocal(base, 'blog-assets/videos/bad-end/bad-end-poster.jpg') : '');
+  document.body.classList.add('ending-player');
+  if(window.__takumiBgm) window.__takumiBgm.muted = true;
+
   wrap.innerHTML = `
-    <article class="article-card special-card">
+    <article class="ending-player-content">
       <h1 class="ending-title">最後の映像</h1>
       ${videoUrl ? `
         <div class="ending-video-stage">
-          <video class="end-video" controls controlslist="nofullscreen" playsinline preload="metadata" aria-describedby="ending-volume-note" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
+          <video class="end-video" controls playsinline preload="metadata" aria-describedby="ending-volume-note" ${posterUrl ? `poster="${escapeHtml(posterUrl)}"` : ''}>
             <source src="${escapeHtml(videoUrl)}" type="video/mp4" />
           </video>
-          <div class="ending-video-toolbar">
-            <p id="ending-volume-note" class="ending-volume-note">※音量注意</p>
-            <button class="ending-action ending-fullscreen" type="button">全画面表示</button>
-          </div>
+          <p id="ending-volume-note" class="ending-volume-note">※音量注意</p>
         </div>
       ` : ''}
       <div class="end-note" ${videoUrl ? 'hidden' : ''}>動画を再生できません。</div>
-      <a class="ending-skip" href="${escapeHtml(endingUrl('bad', 1, true))}">${videoUrl ? '動画をスキップ' : '結末へ'}</a>
-      <nav class="ending-return" aria-label="設問へ戻る">
-        <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
+      <div class="ending-player-message" aria-live="polite" aria-atomic="true">
+        <p class="ending-window-quote" hidden>わたしはうさぎにはなりたくなかった</p>
+        <h2 class="ending-window-mark" hidden>BAD END</h2>
+      </div>
+      <nav class="ending-player-actions" aria-label="動画のあと" ${watched || !videoUrl ? '' : 'hidden'}>
+        <a class="ending-action ending-player-back" href="/back">ブログに戻る</a>
+        <a class="ending-action ending-player-share" href="${escapeHtml(endingShareUrl())}" target="_blank" rel="noopener noreferrer" ${watched ? '' : 'hidden'}>Xで共有</a>
       </nav>
     </article>
   `;
 
+  wrap.querySelector('.ending-player-back').addEventListener('click', (event) => {
+    if(window.opener && !window.opener.closed){
+      window.opener.focus();
+      window.close();
+      if(window.closed) event.preventDefault();
+    }
+  });
+
   const video = wrap.querySelector('.end-video');
   if(!video) return;
 
-  const skip = wrap.querySelector('.ending-skip');
-  const note = wrap.querySelector('.end-note');
-  const stage = wrap.querySelector('.ending-video-stage');
-  const fullscreen = wrap.querySelector('.ending-fullscreen');
-  const expandedClass = 'ending-video-stage--expanded';
-
-  function updateFullscreenLabel(){
-    const expanded = document.fullscreenElement === stage || stage.classList.contains(expandedClass);
-    fullscreen.textContent = expanded ? '全画面を終了' : '全画面表示';
-  }
-
-  function setExpanded(expanded){
-    stage.classList.toggle(expandedClass, expanded);
-    document.body.classList.toggle('ending-video-expanded', expanded);
-    updateFullscreenLabel();
-  }
-
-  fullscreen.addEventListener('click', async () => {
-    if(document.fullscreenElement === stage){
-      await document.exitFullscreen();
-      return;
-    }
-    if(stage.classList.contains(expandedClass)){
-      setExpanded(false);
-      return;
-    }
-    if(stage.requestFullscreen){
-      try{
-        await stage.requestFullscreen();
-        return;
-      }catch{}
-    }
-    setExpanded(true);
-  });
-  stage.addEventListener('fullscreenchange', updateFullscreenLabel);
-  document.addEventListener('keydown', (event) => {
-    if(event.key === 'Escape' && stage.classList.contains(expandedClass)){
-      setExpanded(false);
-      fullscreen.focus();
-    }
-  });
+  const actions = wrap.querySelector('.ending-player-actions');
+  const share = wrap.querySelector('.ending-player-share');
+  const line = wrap.querySelector('.ending-window-quote');
+  const mark = wrap.querySelector('.ending-window-mark');
 
   video.addEventListener('ended', () => {
-    setExpanded(false);
-    location.assign(skip.href);
-  });
+    try{
+      localStorage.setItem(watchedKey, '1');
+    }catch{}
+    actions.hidden = false;
+    share.hidden = false;
+    line.hidden = false;
+    setTimeout(() => {
+      line.hidden = true;
+      mark.hidden = false;
+      document.title = 'BAD END | 手箱日記';
+    }, 2400);
+  }, {once:true});
   video.addEventListener('error', () => {
-    if(document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
-    setExpanded(false);
-    note.hidden = false;
-    skip.textContent = '結末へ';
+    wrap.querySelector('.end-note').hidden = false;
+    actions.hidden = false;
   }, {capture:true, once:true});
 }
 
@@ -777,7 +776,7 @@ function renderArticleBody(body, isBack){
         renderTrueEnd(wrap, page, finale);
       }else{
         document.title = '最後の映像 | 手箱日記';
-        renderBadEnd(wrap, cfg, finale);
+        renderBadEnd(wrap, cfg);
       }
       return;
     }
