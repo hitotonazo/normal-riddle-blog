@@ -98,21 +98,24 @@ function ensureSpecialStyles(){
     body.ending-page .breadcrumb,body.ending-page .navrow{display:none}
     body.ending-page .page{padding-top:clamp(20px, 6vw, 60px)}
     .ending-page .special-card{padding:clamp(20px, 5vw, 48px)}
-    .ending-title{margin:10px 0 0;font-size:clamp(22px, 4vw, 34px);line-height:1.5}
-    .ending-page .special-body{font-size:16px}
-    html[data-font="sm"] .ending-page .special-body{font-size:14px}
-    html[data-font="lg"] .ending-page .special-body{font-size:18px}
+    body.ending-letter{background:radial-gradient(ellipse at 50% 160px, #232024, #08090d 58rem)}
+    body.ending-letter .brand{display:none}
+    body.ending-letter .topbar{border-color:transparent !important}
+    body.ending-letter .post-only{max-width:740px;transform:none}
+    .ending-letter-sheet{padding:clamp(24px, 7vw, 68px);border:1px solid #cdba9d;border-radius:3px;background:linear-gradient(145deg,#fbf3e4,#ecdfc8);color:#2e251d;box-shadow:0 20px 64px #0008;font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
+    .ending-letter-sheet .end-label{color:#695a49;text-align:right}
+    .ending-title{margin:10px 0 0;font-size:clamp(22px, 4vw, 34px);line-height:1.55;text-wrap:balance}
+    .ending-letter-sheet .special-body{margin-top:28px;font-size:1rem;line-height:2.15;color:inherit}
     .ending-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:26px}
-    .ending-last-chapter .special-body p:last-child{margin:clamp(48px, 10vw, 96px) 0 0;text-align:center;font-family:serif;font-size:1.25em;letter-spacing:.08em}
-    .ending-last-chapter .ending-next{justify-content:center;margin-top:clamp(32px, 8vw, 64px)}
-    .corrupted-video-link{display:inline-block;margin-top:8px}
-    .corrupted-video-link[hidden]{display:none}
+    .ending-next a:last-child{margin-left:auto}
+    .ending-last-chapter p:last-child{margin:clamp(40px, 9vw, 80px) 0 0;text-align:center;font-size:1.25em;letter-spacing:.08em}
     body.ending-player .topbar,body.ending-player .footer,body.ending-finale .topbar,body.ending-finale .footer{display:none}
     body.ending-player .page{max-width:1000px;padding:clamp(16px, 4vw, 40px)}
     body.ending-player .post-only{max-width:none;transform:none}
     .ending-player-content{text-align:center}
     .ending-video-stage{border:1px solid #252832;border-radius:12px;overflow:hidden;background:#030303}
     .ending-volume-note{margin:0;padding:10px 12px;color:#ff5c5c;font-weight:700}
+    .ending-player-quote{margin:clamp(24px, 6vw, 52px) 0 0;color:#f2e8dc;font:500 clamp(20px, 4.5vw, 34px)/1.75 "Yu Mincho","Hiragino Mincho ProN",serif;text-wrap:balance}
     .ending-player-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:20px 0}
     .ending-player-content [hidden]{display:none !important}
     body.ending-finale .page,body.ending-finale .post-only{max-width:none;margin:0;padding:0;transform:none}
@@ -129,6 +132,7 @@ function ensureSpecialStyles(){
     .ending-window [hidden]{display:none !important}
     @media (prefers-reduced-motion:no-preference){
       .ending-window-quote,.ending-window-mark,.ending-window-share{animation:ending-appear .75s both}
+      .ending-letter-sheet,.ending-player-quote{animation:ending-appear 1s ease-out both}
       .ending-window--true .ending-window-quote{animation-duration:1.4s}
       .ending-window-share:focus-within{animation:none}
       @keyframes ending-appear{from{opacity:0}to{opacity:1}}
@@ -547,7 +551,6 @@ function renderCorruptedGate(wrap){
         <button type="submit" class="corrupted-submit">送信</button>
       </form>
       <div id="corruptedMsg" class="corrupted-msg" aria-live="polite"></div>
-      <a class="corrupted-video-link" target="_blank" rel="noopener" hidden>別ウィンドウで動画を開く</a>
       <div class="corrupted-back-wrap"><a class="corrupted-back-btn" href="/back">戻る</a></div>
     </div>
   `;
@@ -564,11 +567,6 @@ function renderCorruptedGate(wrap){
   const input = wrap.querySelector('#corruptedAnswer');
   const msg = wrap.querySelector('#corruptedMsg');
   const submit = form.querySelector('button[type="submit"]');
-  const videoLink = wrap.querySelector('.corrupted-video-link');
-  const openVideo = () => window.open(videoLink.href, '_blank', 'popup,width=960,height=720');
-  videoLink.addEventListener('click', (event) => {
-    if(openVideo()) event.preventDefault();
-  });
   if(input) input.focus();
   window.addEventListener('pageshow', (event) => {
     if(event.persisted) submit.disabled = false;
@@ -583,14 +581,15 @@ function renderCorruptedGate(wrap){
       return;
     }
     submit.disabled = true;
-    videoLink.hidden = true;
     try{
       const data = await verifyCorruptedAnswer(answer);
       if(data?.result === 'bad'){
-        videoLink.href = endingUrl('bad');
-        const player = openVideo();
-        msg.textContent = player ? '' : '下のリンクから動画を開いてください。';
-        videoLink.hidden = false;
+        const url = endingUrl('bad');
+        if(!window.open(url, '_blank', 'popup,width=960,height=720')){
+          location.assign(url);
+          return;
+        }
+        msg.textContent = '';
       }else if(data?.result === 'true'){
         location.assign(endingUrl('true'));
         return;
@@ -613,19 +612,20 @@ function renderTrueEnd(wrap, page, finale){
     return;
   }
 
+  document.body.classList.add('ending-letter');
   wrap.innerHTML = `
-    <article class="article-card special-card${hasNext ? '' : ' ending-last-chapter'}">
+    <article class="ending-letter-sheet${hasNext ? '' : ' ending-last-chapter'}">
       <div class="end-label">${page} / ${TRUE_END_PAGES.length}</div>
       <h1 class="ending-title">${escapeHtml(item.title)}</h1>
       <div class="special-body">${nl2paras(item.body)}</div>
-      <nav class="ending-next" aria-label="章の移動">
-        ${page > 1 ? `<a class="ending-action" href="${escapeHtml(endingUrl('true', page - 1))}">← 前へ</a>` : ''}
-        <a class="ending-action" href="${escapeHtml(endingUrl('true', hasNext ? page + 1 : page, !hasNext))}">${hasNext ? '次へ →' : '結末へ'}</a>
-      </nav>
-      <nav class="ending-return" aria-label="設問へ戻る">
-        <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
-      </nav>
     </article>
+    <nav class="ending-next" aria-label="手紙を読む">
+      ${page > 1 ? `<a class="ending-action" href="${escapeHtml(endingUrl('true', page - 1))}">← 前へ</a>` : ''}
+      <a class="ending-action" href="${escapeHtml(endingUrl('true', hasNext ? page + 1 : page, !hasNext))}">${hasNext ? '次のページへ →' : '手紙を閉じる'}</a>
+    </nav>
+    <nav class="ending-return" aria-label="設問へ戻る">
+      <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
+    </nav>
   `;
 }
 
@@ -654,6 +654,9 @@ function renderBadEnd(wrap, cfg){
         <p id="ending-volume-note" class="ending-volume-note">※音量注意</p>
       </div>
       <div class="end-note" hidden>動画を再生できません。</div>
+      <div aria-live="polite">
+        <p class="ending-player-quote" hidden>私は、ウサギにはなりたくなかった。</p>
+      </div>
       <nav class="ending-player-actions" aria-label="動画のあと" ${watched ? '' : 'hidden'}>
         <a class="ending-action ending-player-back" href="/back">ブログに戻る</a>
         <a class="ending-action ending-player-share" href="${escapeHtml(endingShareUrl())}" target="_blank" rel="noopener noreferrer" ${watched ? '' : 'hidden'}>Xで共有</a>
@@ -672,11 +675,13 @@ function renderBadEnd(wrap, cfg){
   const video = wrap.querySelector('.end-video');
   const actions = wrap.querySelector('.ending-player-actions');
   const share = wrap.querySelector('.ending-player-share');
+  const quote = wrap.querySelector('.ending-player-quote');
 
   video.addEventListener('ended', () => {
     try{
       localStorage.setItem(watchedKey, '1');
     }catch{}
+    quote.hidden = false;
     actions.hidden = false;
     share.hidden = false;
   }, {once:true});
