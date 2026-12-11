@@ -36,7 +36,7 @@ function isBackModeForPost(p){
   return (p && p.type === 'back') || mode === 'back';
 }
 
-function applyBackPageTheme(){
+function applyBackPageTheme(enableGlitch = true){
   document.body.classList.add('back');
   document.body.classList.add('corrupted-page');
 
@@ -46,7 +46,7 @@ function applyBackPageTheme(){
     l.href = './assets/css/back.css';
     document.head.appendChild(l);
   }
-  if(!document.querySelector('script[src="./assets/js/glitch.js"]')){
+  if(enableGlitch && !document.querySelector('script[src="./assets/js/glitch.js"]')){
     const sc = document.createElement('script');
     sc.src = './assets/js/glitch.js';
     document.body.appendChild(sc);
@@ -98,18 +98,7 @@ function ensureSpecialStyles(){
     body.ending-page .breadcrumb,body.ending-page .navrow{display:none}
     body.ending-page .page{padding-top:clamp(20px, 6vw, 60px)}
     .ending-page .special-card{padding:clamp(20px, 5vw, 48px)}
-    body.ending-letter{background:radial-gradient(ellipse at 50% 160px, #232024, #08090d 58rem)}
-    body.ending-letter .brand{display:none}
-    body.ending-letter .topbar{border-color:transparent !important}
-    body.ending-letter .post-only{max-width:740px;transform:none}
-    .ending-letter-sheet{padding:clamp(24px, 7vw, 68px);border:1px solid #cdba9d;border-radius:3px;background:linear-gradient(145deg,#fbf3e4,#ecdfc8);color:#2e251d;box-shadow:0 20px 64px #0008;font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
-    .ending-letter-sheet .end-label{color:#695a49;text-align:right}
-    .ending-title{margin:10px 0 0;font-size:clamp(22px, 4vw, 34px);line-height:1.55;text-wrap:balance}
-    .ending-letter-sheet .special-body{margin-top:28px;font-size:1rem;line-height:2.15;color:inherit}
-    .ending-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:26px}
-    .ending-next a:last-child{margin-left:auto}
-    .ending-last-chapter p:last-child{margin:clamp(40px, 9vw, 80px) 0 0;text-align:center;font-size:1.25em;letter-spacing:.08em}
-    body.ending-player .topbar,body.ending-player .footer,body.ending-finale .topbar,body.ending-finale .footer{display:none}
+    body.ending-player .topbar,body.ending-player .footer{display:none}
     body.ending-player .page{max-width:1000px;padding:clamp(16px, 4vw, 40px)}
     body.ending-player .post-only{max-width:none;transform:none}
     .ending-player-content{text-align:center}
@@ -118,23 +107,8 @@ function ensureSpecialStyles(){
     .ending-player-quote{margin:clamp(24px, 6vw, 52px) 0 0;color:#f2e8dc;font:500 clamp(20px, 4.5vw, 34px)/1.75 "Yu Mincho","Hiragino Mincho ProN",serif;text-wrap:balance}
     .ending-player-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:20px 0}
     .ending-player-content [hidden]{display:none !important}
-    body.ending-finale .page,body.ending-finale .post-only{max-width:none;margin:0;padding:0;transform:none}
-    .ending-window{display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:clamp(20px, 5vw, 72px);background:#030303;color:#eee8e5;text-align:center}
-    .ending-window:focus{outline:none}
-    .ending-window--true{background:radial-gradient(ellipse at 50% 50%, #151e2b, #050608 70%);color:#e7ebf3}
-    .ending-window-inner{width:100%;max-width:760px}
-    .ending-window-quote{margin:0;font-family:serif;font-size:clamp(22px, 5vw, 42px);line-height:1.9;letter-spacing:.08em;text-wrap:balance}
-    .ending-window-mark{margin:0;padding-left:.18em;font:600 clamp(36px, 10vw, 94px)/1.1 ui-monospace,monospace;letter-spacing:.18em}
-    .ending-window--true .ending-window-mark{font-family:Georgia,serif}
-    .ending-window-share{margin-top:clamp(24px, 6vw, 48px)}
-    .ending-return{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 22px;margin-top:20px}
-    .ending-return a{color:#b7bcc7;text-underline-offset:.2em}
-    .ending-window [hidden]{display:none !important}
     @media (prefers-reduced-motion:no-preference){
-      .ending-window-quote,.ending-window-mark,.ending-window-share{animation:ending-appear .75s both}
-      .ending-letter-sheet,.ending-player-quote{animation:ending-appear 1s ease-out both}
-      .ending-window--true .ending-window-quote{animation-duration:1.4s}
-      .ending-window-share:focus-within{animation:none}
+      .ending-player-quote{animation:ending-appear 1s ease-out both}
       @keyframes ending-appear{from{opacity:0}to{opacity:1}}
     }
     .ending-page .ending-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid #aeb7c9;border-radius:8px;background:#0a0b0e;color:#f2f5fb;font:inherit;text-decoration:none;cursor:pointer}
@@ -146,221 +120,24 @@ function ensureSpecialStyles(){
   document.head.appendChild(style);
 }
 
-function nl2paras(text){
-  return String(text || '')
-    .split(/\n{2,}/)
-    .map(s => s.trim())
-    .filter(Boolean)
-    .map(s => `<p>${escapeHtml(s).replace(/\n/g, '<br>')}</p>`)
-    .join('');
-}
-
-const TRUE_END_PAGES = [
-  {
-    title: '私は、ウサギにはなりたくなかった。',
-    body: `ここまで読んできた人は、
-きっとこう思っているはずだ。
-
-私は速かった。
-でも途中で止まった。
-
-努力をしなくて、才能に甘えて、
-気づいたときには亀に抜かれていた。
-
-表のブログも、裏のブログも、
-全部その話になるように書いた。
-
-だから、そう思ったなら
-それは間違いじゃない。
-
-でも。
-
-私は、ウサギにはなりたくなかった。
-
-だから落ちた。
-本当に落ちたわけじゃない。
-落ちた「人間」になった。
-
-自分の養父は
-相沢 茂という人だった。
-
-朝は決まった時間に起きて、
-決まった時間に働く。
-言葉は多くなかったけれど、
-誠実で、責任感の強い人だった。
-
-「若い人のためなら」という言葉に弱かった。
-
-だから
-千原 恒一という男に狙われた。`
-  },
-  {
-    title: '落ちた「人間」になった理由',
-    body: `千原は、表では支援者だった。
-実際に困っている人を助け、人も紹介した。
-
-その先で、借りを作る。
-恩を作る。
-秘密を作る。
-
-助けられた人間は逆らえなくなり、
-表に出ない処理を任される。
-
-感謝が借りに変わる。
-借りが増えると、人は黙る。
-
-養父も、その仕組みに入った。
-
-一時的な立て替え。
-形式だけの保証。
-名義の使用。
-
-全部合法だった。
-全部、書類があった。
-真面目な人は、書類を信じる。
-
-失敗した案件の責任は
-養父ひとりに集まった。
-千原は「助けようとした側」に残った。
-
-養父は借金を背負った。
-誰にも言えずに。
-
-そして
-死んだ。
-
-少し後になってそれを知り、調べた。
-最初は信じられなかった。
-でも調べるほど、仕組みが見えてきた。
-
-千原が好むのは、行き場がなくても
-まだ頭が回る人間だった。
-
-使えるが、逆らえない人間。
-
-だから自分は大学を中退した。
-仕事も続かなかったように見せた。
-周囲は、惜しい人だったと言った。
-
-全部、都合がよかった。
-自己責任の物語が出来上がった。
-
-そうして自分から千原の支援団体に近づいた。
-紹介を受け、世話になり、感謝した。
-条件の悪い支援も、全部受け入れた。
-
-千原が
-安全な駒だと思うため。`
-  },
-  {
-    title: 'これは寓話じゃない。',
-    body: `うまくいった。
-
-千原は油断して、内部の話をした。
-養父のことも、同じように壊された人たちのことも。
-
-金も後ろ盾もない自分なら、
-脅威にならないと思ったんだろう。
-
-自分は記録した。
-「助ける」という言葉の中で、人がどう壊れていくのかを。
-それを外に出した。
-
-壊したかったのは、
-千原が作った「正しい支援者の物語」だった。
-
-でも、このやり方は自分も壊す。
-元の人生には戻れない。
-養父と同じ側に近づいていく。
-それは最初から分かっていた。
-
-だから、あの言葉を書いた。
-
-たすけて。
-
-復讐を止めてほしかった。
-止められないなら、せめて
-どうしてここまで来たのかを分かってほしかった。
-
-それを託せる相手が、一人だけいた。
-
-ぺいぽぴー。
-
-君だ。
-
-それでも、これはただの復讐だと思うなら
-それでもいい。
-
-自分はウサギになりたくなかった。
-速いから止まる、あの寓話のウサギにも。
-恩人を失って火をつける、かちかち山のウサギにも。
-
-あの話では、最後に悪いタヌキが罰を受ける。
-だから、あれは物語になる。
-
-でも、火をつけても山は戻らない。
-誰も戻らない。
-
-これは寓話じゃない。
-ただの復讐だ。
-
-そして多分
-
-誰も救われない。`
-  }
-];
-
 function endingUrl(end, page = 1, finale = false){
   const url = new URL(location.href);
   url.searchParams.set('mode', 'back');
   url.searchParams.delete('end');
   url.searchParams.delete('page');
   url.searchParams.delete('finale');
+  url.searchParams.delete('scene');
   if(end) url.searchParams.set('end', end);
   if(end === 'true') url.searchParams.set('page', page);
   if(finale) url.searchParams.set('finale', '1');
   return url.href;
 }
 
-function endingShareUrl(){
+function endingShareUrl(text = '「手箱日記」のエンディングにたどり着きました。'){
   const shareUrl = new URL('https://twitter.com/intent/tweet');
-  shareUrl.searchParams.set('text', '「手箱日記」のエンディングにたどり着きました。');
+  shareUrl.searchParams.set('text', text);
   shareUrl.searchParams.set('url', new URL('./index.html', location.href).href);
   return shareUrl.href;
-}
-
-function renderEndingWindow(wrap, quote, page){
-  document.body.classList.add('ending-finale');
-  if(window.__takumiBgm) window.__takumiBgm.muted = true;
-  wrap.innerHTML = `
-    <section class="ending-window ending-window--true" aria-label="エンディング" aria-describedby="ending-window-quote" tabindex="-1">
-      <div class="ending-window-inner">
-        <div aria-live="polite" aria-atomic="true">
-          <p id="ending-window-quote" class="ending-window-quote">${escapeHtml(quote)}</p>
-          <h1 class="ending-window-mark" hidden>TRUE END</h1>
-        </div>
-        <div class="ending-window-share" hidden>
-          <a class="ending-action" href="${escapeHtml(endingShareUrl())}" target="_blank" rel="noopener noreferrer">Xでシェア</a>
-          <nav class="ending-return" aria-label="エンディングから戻る">
-            <a href="${escapeHtml(endingUrl('true', page))}">最終章に戻る</a>
-            <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
-          </nav>
-        </div>
-      </div>
-    </section>
-  `;
-  wrap.querySelector('.ending-window').focus();
-  window.scrollTo(0, 0);
-
-  const line = wrap.querySelector('.ending-window-quote');
-  const mark = wrap.querySelector('.ending-window-mark');
-  const share = wrap.querySelector('.ending-window-share');
-  setTimeout(() => {
-    line.hidden = true;
-    mark.hidden = false;
-    document.title = `${mark.textContent} | 手箱日記`;
-    setTimeout(() => { share.hidden = false; }, 800);
-  }, 3200);
 }
 
 function renderCorruptedGate(wrap){
@@ -381,12 +158,15 @@ function renderCorruptedGate(wrap){
   `;
 
   const q = wrap.querySelector('.corrupted-question-text');
-  if(q){
-    setInterval(() => {
+  let glitchTimer;
+  function startGateNoise(){
+    if(!q || glitchTimer) return;
+    glitchTimer = setInterval(() => {
       q.classList.add('glitching');
       setTimeout(() => q.classList.remove('glitching'), 220);
     }, 1000);
   }
+  startGateNoise();
 
   const form = wrap.querySelector('#corruptedGateForm');
   const input = wrap.querySelector('#corruptedAnswer');
@@ -394,7 +174,11 @@ function renderCorruptedGate(wrap){
   const submit = form.querySelector('button[type="submit"]');
   if(input) input.focus();
   window.addEventListener('pageshow', (event) => {
-    if(event.persisted) submit.disabled = false;
+    if(event.persisted){
+      submit.disabled = false;
+      input.disabled = false;
+      startGateNoise();
+    }
   });
 
   form?.addEventListener('submit', async (e) => {
@@ -416,7 +200,10 @@ function renderCorruptedGate(wrap){
         }
         msg.textContent = '';
       }else if(data?.result === 'true'){
-        location.assign(endingUrl('true'));
+        input.disabled = true;
+        clearInterval(glitchTimer);
+        glitchTimer = undefined;
+        trueEnd.start(wrap);
         return;
       }else{
         msg.textContent = '違います。';
@@ -426,32 +213,6 @@ function renderCorruptedGate(wrap){
     }
     submit.disabled = false;
   });
-}
-
-function renderTrueEnd(wrap, page, finale){
-  const item = TRUE_END_PAGES[page - 1];
-  const hasNext = page < TRUE_END_PAGES.length;
-  if(!hasNext && finale){
-    const quote = item.body.split(/\n{2,}/).at(-1).trim();
-    renderEndingWindow(wrap, quote, page);
-    return;
-  }
-
-  document.body.classList.add('ending-letter');
-  wrap.innerHTML = `
-    <article class="ending-letter-sheet${hasNext ? '' : ' ending-last-chapter'}">
-      <div class="end-label">${page} / ${TRUE_END_PAGES.length}</div>
-      <h1 class="ending-title">${escapeHtml(item.title)}</h1>
-      <div class="special-body">${nl2paras(item.body)}</div>
-    </article>
-    <nav class="ending-next" aria-label="手紙を読む">
-      ${page > 1 ? `<a class="ending-action" href="${escapeHtml(endingUrl('true', page - 1))}">← 前へ</a>` : ''}
-      <a class="ending-action" href="${escapeHtml(endingUrl('true', hasNext ? page + 1 : page, !hasNext))}">${hasNext ? '次のページへ →' : '手紙を閉じる'}</a>
-    </nav>
-    <nav class="ending-return" aria-label="設問へ戻る">
-      <a href="${escapeHtml(endingUrl())}">設問に戻る</a>
-    </nav>
-  `;
 }
 
 function renderBadEnd(wrap, cfg){
@@ -566,27 +327,36 @@ function renderArticleBody(body, isBack){
 
   if(isBack){
     fixBackHeaderLinks();
-    applyBackPageTheme();
+    applyBackPageTheme(p.special !== 'password' || params.get('end') !== 'true');
   }
 
   if(p.special === 'password'){
     document.title = `${p.title} | 手箱日記`;
     const specialEnd = params.get('end');
-    const finale = params.get('finale') === '1';
-    const requestedPage = Number(params.get('page'));
-    const page = Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= TRUE_END_PAGES.length
-      ? requestedPage : 1;
-
-    if(specialEnd === 'true' || specialEnd === 'bad'){
+    if(specialEnd === 'true'){
+      try{
+        const response = await fetch('/api/check-answer', {cache:'no-store'});
+        if(response.status === 403){
+          location.replace(endingUrl());
+          return;
+        }
+        if(!response.ok) throw new Error('TRUE END unavailable');
+        const data = await response.json();
+        if(!data.ok || !Array.isArray(data.pages)) throw new Error('Invalid TRUE END response');
+        ensureSpecialStyles();
+        trueEnd.render(wrap, data.pages, posts, cfg, params);
+      }catch{
+        renderCorruptedGate(wrap);
+        wrap.querySelector('#corruptedMsg').textContent = '手紙を読み込めませんでした。もう一度お試しください。';
+      }
+      return;
+    }
+    if(specialEnd === 'bad'){
       applyBackPageTheme();
       ensureSpecialStyles();
       document.body.classList.add('ending-page');
       document.title = '手箱日記';
-      if(specialEnd === 'true'){
-        renderTrueEnd(wrap, page, finale);
-      }else{
-        renderBadEnd(wrap, cfg);
-      }
+      renderBadEnd(wrap, cfg);
       return;
     }
 

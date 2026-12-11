@@ -1,3 +1,17 @@
+import trueEndPages from '../_lib/true-end.js';
+
+const TRUE_END_COOKIE = 'takumi_true_end';
+const TRUE_END_PROOF_DIGEST = '08d0a59afa35a139f9a7a288aa04eefeb5869cc11e96d71b6c49a0238aa0c1bd';
+
+export async function onRequestGet({ request }) {
+  const cookie = request.headers.get('Cookie') || '';
+  const proof = cookie.split(';').map(value => value.trim())
+    .find(value => value.startsWith(TRUE_END_COOKIE + '='))?.slice(TRUE_END_COOKIE.length + 1);
+  if (!proof || !/^[a-f0-9]{64}$/.test(proof) || await sha256Hex(proof) !== TRUE_END_PROOF_DIGEST) {
+    return json({ ok: false }, 403);
+  }
+  return json({ ok: true, pages: trueEndPages });
+}
 
 export async function onRequestPost(context) {
   try {
@@ -11,7 +25,13 @@ export async function onRequestPost(context) {
 
     let result = 'invalid';
     if (digest === BAD) result = 'bad';
-    if (digest === TRUE) result = 'true';
+    if (digest === TRUE) {
+      // Store a password-derived proof, never the answer or its existing verifier.
+      const proof = await sha256Hex('takumi:true-end:v1\0' + normalized);
+      const response = json({ ok: true, result: 'true' });
+      response.headers.set('Set-Cookie', `${TRUE_END_COOKIE}=${proof}; Path=/api/check-answer; HttpOnly; Secure; SameSite=Strict; Max-Age=86400`);
+      return response;
+    }
 
     return json({ ok: true, result });
   } catch (err) {

@@ -1,0 +1,239 @@
+.true-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #f3f0e9;
+  text-align: center;
+}
+
+.true-intro-dark { background: #000; }
+.true-intro-line,
+.true-final-line p {
+  margin: 0;
+  font: 500 clamp(23px, 5vw, 44px)/1.8 "Yu Mincho", "Hiragino Mincho ProN", serif;
+  letter-spacing: .08em;
+  text-wrap: balance;
+}
+
+.true-intro-next,
+.true-pause-next,
+.true-final-line a {
+  display: block;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #727277;
+  border-radius: 5px;
+  background: #111114;
+  color: #f3f0e9;
+  font: inherit;
+  cursor: pointer;
+}
+
+.true-intro-next,
+body.true-ending .true-final-line a {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  color: #f3f0e9;
+}
+
+.true-intro-out .true-intro-line,
+.true-final-out p { opacity: 0; }
+.true-gate-fade #postWrap { opacity: 0; }
+body.true-gate-signal .corrupted-question-text,
+body.true-gate-signal .corrupted-question-text::before,
+body.true-gate-signal .corrupted-question-text::after { animation: none; }
+
+body.ending-page.true-ending {
+  background: #08090c;
+  color: #eeedf0;
+}
+
+body.true-ending .post-only { max-width: 760px; transform: none; }
+body.true-ending #bgmToggle { display: none; }
+body.ending-page.true-ending .breadcrumb,
+body.ending-page.true-ending .navrow { display: flex; }
+.true-chapter {
+  padding: clamp(22px, 6vw, 54px);
+  border: 1px solid #353a46;
+  border-radius: 10px;
+  background: #131722;
+}
+
+.true-chapter--2 { background: #111318; }
+.true-chapter--3 { border-color: #25262b; background: #0d0e13; }
+.true-page-number {
+  margin-bottom: 10px;
+  color: #afb1b8;
+  font-size: .78rem;
+  letter-spacing: .12em;
+}
+
+.true-chapter h1,
+.true-clear h1 {
+  margin: 0;
+  font: 600 clamp(24px, 4vw, 38px)/1.6 "Yu Mincho", "Hiragino Mincho ProN", serif;
+  text-wrap: balance;
+}
+
+.true-copy {
+  font-size: 1rem;
+  line-height: 2.05;
+  overflow-wrap: anywhere;
+}
+
+.true-chapter .true-copy { margin-top: 30px; }
+.true-copy p { margin: 0 0 1.2em; }
+.true-copy p:last-child { margin-bottom: 0; }
+.true-copy .true-weight {
+  margin: clamp(34px, 9vw, 76px) 0;
+  text-align: center;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+  font-size: 1.2em;
+}
+
+.true-source {
+  margin: 24px 0;
+  padding: clamp(14px, 4vw, 25px);
+  border: 1px solid #37404e;
+  border-radius: 10px;
+  background: #191e29;
+}
+
+.true-source--front {
+  border-color: #d9d7d3;
+  background: #f9f8f5;
+  color: #272726;
+}
+
+.true-source-meta { font-size: .79rem; opacity: .82; }
+.true-source figcaption strong { display: block; margin-top: 4px; }
+.true-source blockquote { margin: 10px 0 0; }
+.true-source del { text-decoration: none; }
+.true-rewritten del { text-decoration: line-through; opacity: .82; }
+.true-source .true-rewrite {
+  margin: 13px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid currentColor;
+  font-weight: 650;
+}
+
+.true-source--front .true-rewrite { color: #733124; }
+.true-source--back .true-rewrite { color: #ffd7c5; }
+.true-source figure,
+.true-letter figure { margin: 16px 0 0; }
+.true-source img,
+.true-letter img { display: block; width: 100%; height: auto; border-radius: 5px; }
+.true-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.true-controls a:last-child { margin-left: auto; }
+.true-return { margin-top: 22px; text-align: center; }
+body.true-ending .true-return a { color: #bec3cd; text-decoration: underline; text-underline-offset: .18em; }
+.true-speech { padding: clamp(28px, 6vw, 54px); }
+.true-speech .true-help,
+.true-speech .true-address,
+.true-speech .true-center { text-align: center; }
+.true-speech .true-help {
+  display: grid;
+  place-items: center;
+  min-height: 42svh;
+  margin: 0;
+  font: 600 clamp(32px, 8vw, 68px)/1.4 system-ui, sans-serif;
+  letter-spacing: .13em;
+}
+
+.true-speech .true-address {
+  margin: 0 auto .7em;
+  font: 600 clamp(24px, 6vw, 40px)/1.5 "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
+
+.true-speech .true-address + .true-address { margin-bottom: 2.3em; }
+.true-speech .true-address-pending { visibility: hidden; }
+.true-pause-next { margin: 26px auto 15px; }
+.true-speech .true-center { font-size: 1.3em; }
+body.true-ending.true-vanished,
+body.true-ending.true-epilogue { background: #030303; color: #f4f4f4; }
+.true-vanished .true-chapter { border-color: transparent; background: transparent; }
+.true-vanished .topbar,
+.true-vanished .navrow,
+.true-vanished .footer,
+.true-vanished .true-page-number { opacity: 0; visibility: hidden; pointer-events: none; }
+
+body.true-ending.true-epilogue .topbar,
+body.true-ending.true-epilogue .navrow,
+body.true-ending.true-epilogue .footer { display: none; }
+body.true-ending.true-epilogue .page,
+body.true-ending.true-epilogue .post-only { max-width: none; margin: 0; padding: 0; }
+.true-final-screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 36px 22px;
+  text-align: center;
+}
+
+.true-final-screen:focus { outline: none; }
+.true-clear h1 { margin-top: 14px; }
+.true-end-mark {
+  margin: .45em 0;
+  font: 500 clamp(37px, 10vw, 94px)/1.25 Georgia, serif;
+  letter-spacing: .14em;
+}
+
+.true-clear-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.true-letter { width: min(100% - 32px, 650px); margin: 0 auto; padding: clamp(30px, 8vw, 80px) 0; }
+.true-letter figure { width: min(100%, 290px); margin: 0 auto 22px; }
+.true-letter-paper {
+  padding: clamp(24px, 8vw, 56px);
+  border: 1px solid #c8b897;
+  border-radius: 3px;
+  background: linear-gradient(145deg, #f7eedc, #e6d8be);
+  color: #2e251d;
+  font: 500 1.05rem/2 "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
+
+.true-letter-paper h1 { margin: 0 0 1.4em; font: inherit; font-weight: 700; }
+.true-letter-paper p { margin: 0 0 1.25em; }
+.true-letter-paper p:last-child { margin: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .true-intro { transition: background .75s ease; }
+  .true-gate-signal #postWrap { transition: opacity .75s ease; }
+  .true-gate-signal .corrupted-question { animation: true-glitch .52s .28s both; }
+  .true-rewriting del,
+  .true-help-seen .true-help { animation: true-glitch .38s ease-out; }
+  .true-rewritten .true-rewrite,
+  .true-line-seen,
+  .true-intro-line,
+  .true-letter-paper,
+  .true-final-line p { animation: true-appear .9s ease-out; }
+  .true-intro-line,
+  .true-final-line p,
+  .true-ending .topbar,
+  .true-ending .navrow,
+  .true-ending .footer,
+  .true-page-number { transition: opacity .7s ease, visibility .7s; }
+  body.true-ending,
+  .true-chapter { transition: background-color .9s ease, border-color .9s ease; }
+}
+
+@keyframes true-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes true-glitch {
+  0%, 100% { text-shadow: none; }
+  35% { text-shadow: -3px 0 #ad5b58, 3px 0 #668ba7; }
+  70% { text-shadow: 1px 0 #ad5b58, -1px 0 #668ba7; }
+}

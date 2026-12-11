@@ -65,7 +65,8 @@
   }
 
   async function tryPlay(){
-    if(!enabled) return;
+    if(!enabled || document.body.classList.contains("true-ending") ||
+      document.body.classList.contains("true-gate-fade")) return;
     try{ await audio.play(); }catch(e){ /* needs gesture */ }
   }
 
