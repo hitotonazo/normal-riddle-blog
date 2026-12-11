@@ -301,7 +301,7 @@ const trueEnd = (() => {
 
   function clearScreen(wrap){
     document.title = 'TRUE END | 手箱日記';
-    const share = endingShareUrl('あのウサギは、走るのをやめたわけじゃなかった。\n\n#手箱日記');
+    const share = endingShareUrl('謎が解けても、戻らないものがある。');
     wrap.innerHTML = `
       <section class="true-final-screen true-clear">
         <div>

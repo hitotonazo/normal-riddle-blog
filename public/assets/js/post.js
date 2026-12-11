@@ -133,10 +133,11 @@ function endingUrl(end, page = 1, finale = false){
   return url.href;
 }
 
-function endingShareUrl(text = '「手箱日記」のエンディングにたどり着きました。'){
+function endingShareUrl(extraLine = ''){
+  const message = ['私はウサギにはなりたくなかった。', extraLine].filter(Boolean).join('\n');
   const shareUrl = new URL('https://twitter.com/intent/tweet');
-  shareUrl.searchParams.set('text', text);
-  shareUrl.searchParams.set('url', new URL('./index.html', location.href).href);
+  shareUrl.searchParams.set('text', message + '\n\n＃開けてはならない手箱日記');
+  shareUrl.searchParams.set('url', 'https://x.com/ARG_ObserverX');
   return shareUrl.href;
 }
 
