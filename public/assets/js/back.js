@@ -68,7 +68,8 @@ function createTimelineItem(post, config) {
   li.className = 't-item';
 
   const [, m] = String(post.date || '').split('-');
-  const day = String(post.id || '').split('-')[2] || '01';
+  const displayDay = /^\d{4}-\d{2}-(\d{2})$/.exec(post.displayDate)?.[1];
+  const day = displayDay || String(post.id || '').split('-')[2] || '01';
 
   const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const mi = (parseInt(m, 10) || 1) - 1;

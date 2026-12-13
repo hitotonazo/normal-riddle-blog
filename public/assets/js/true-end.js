@@ -171,9 +171,12 @@ const trueEnd = (() => {
   function endingSpeech(parts){
     return parts.map(part => {
       if(part === 'たすけて。') return `<p class="true-help" data-help>${lines(part)}</p>`;
-      if(part === 'ぺいぽぴー。' || part === '君だ。') return `<p class="true-address">${lines(part)}</p>`;
+      if(part === 'ぺいぽぴー。' || part === '君だ。') return `<p class="true-address" data-soft-reveal>${lines(part)}</p>`;
       if(part.startsWith('自分はウサギになりたくなかった。')){
-        return part.split('\n').map(line => `<p data-soft-reveal>${lines(line)}</p>`).join('');
+        return part.split('\n').map(line => {
+          const accent = line.includes('かちかち山') ? ' class="true-fable-turn"' : '';
+          return `<p${accent} data-soft-reveal>${lines(line)}</p>`;
+        }).join('');
       }
       if(part.startsWith('でも、火をつけても山は戻らない。')){
         return `<p class="true-weight">${lines(part)}</p>`;
@@ -231,30 +234,6 @@ const trueEnd = (() => {
 
     onRead(wrap.querySelector('[data-help]'), () => speech.classList.add('true-help-seen'));
     wrap.querySelectorAll('[data-soft-reveal]').forEach(line => onRead(line, () => line.classList.add('true-line-seen')));
-    const address = [...wrap.querySelectorAll('.true-address')];
-    if(!address.length || prefersQuietMotion()) return;
-    const pause = document.createElement('button');
-    pause.className = 'true-pause-next';
-    pause.type = 'button';
-    pause.textContent = '次へ';
-    address[0].before(pause);
-    address.forEach(line => line.classList.add('true-address-pending'));
-    let timer;
-    let revealed = false;
-    function show(){
-      if(revealed) return;
-      revealed = true;
-      clearTimeout(timer);
-      const wasFocused = document.activeElement === pause;
-      address.forEach(line => line.classList.replace('true-address-pending', 'true-line-seen'));
-      pause.remove();
-      if(wasFocused){
-        address[0].tabIndex = -1;
-        address[0].focus({preventScroll:true});
-      }
-    }
-    onRead(pause, () => { if(!revealed) timer = setTimeout(show, 1900); });
-    pause.addEventListener('click', show, {once:true});
   }
 
   function wirePictures(wrap){
