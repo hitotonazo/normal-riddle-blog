@@ -136,8 +136,15 @@ function endingUrl(end, page = 1, finale = false){
 function endingShareUrl(extraLine = ''){
   const message = ['私はウサギにはなりたくなかった。', extraLine].filter(Boolean).join('\n');
   const shareUrl = new URL('https://twitter.com/intent/tweet');
-  shareUrl.searchParams.set('text', message + '\n\n＃開けてはならない手箱日記');
-  shareUrl.searchParams.set('url', 'https://x.com/ARG_ObserverX');
+  shareUrl.searchParams.set('text', [
+    message,
+    '',
+    '',
+    '＃開けてはならない手箱日記',
+    '',
+    '＃ARGアドカレ2026',
+    'https://x.com/ARG_ObserverX'
+  ].join('\n'));
   return shareUrl.href;
 }
 
