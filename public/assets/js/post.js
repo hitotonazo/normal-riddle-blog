@@ -143,7 +143,7 @@ function endingShareUrl(extraLine = ''){
     '＃開けてはならない手箱日記',
     '',
     '＃ARGアドカレ2026',
-    'https://x.com/ARG_ObserverX'
+    'https://x.com/ARG_ObserverX/status/2133843464370696449'
   ].join('\n'));
   return shareUrl.href;
 }
