@@ -1,5 +1,5 @@
 (function(){
-  const KEY = "takumi_gate_step"; // session
+  const KEY = "takumi_gate_step_v2"; // session
   const getStep = () => {
     try { return parseInt(sessionStorage.getItem(KEY) || "0", 10) || 0; } catch(e){ return 0; }
   };
@@ -81,7 +81,7 @@
     }, {capture:true}); // capture so it fires even if other handlers stopPropagation
   }
 
-  // Step 3: font size large button click
+  // Final step: click the large font button after the beer thumbnail.
   function bindFont(){
     document.addEventListener("click", (e) => {
       const t = e.target;
@@ -89,15 +89,14 @@
       const btn = t.closest(".font-btn");
       if(!btn) return;
       if(btn.getAttribute("data-font") !== "lg") return;
-      const s = getStep();
-      if(s >= 2) setStep(3);
+      if(getStep() !== 3) return;
+      setStep(0);
+      triggerCollapseAndGo(new URL("back.html", location.href).href);
     }, true);
   }
 
-  // Step 4: click any thumbnail (index timeline)
+  // Step 3: click the beer thumbnail (Aug 2024 post).
   function bindThumb(){
-    // Only the Aug 2024 post thumbnail can unlock the back blog.
-    // (Dummy-friendly: other thumbnails remain clickable but will NOT unlock.)
     const TARGET_POST_DATE = "2024-08";
     const TARGET_POST_ID = "2024-08-09";
 
@@ -120,19 +119,12 @@
       const s = getStep();
       const isTarget = (postDate === TARGET_POST_DATE) || (postId === TARGET_POST_ID);
 
-      if(s >= 3 && isTarget){
-        e.preventDefault();
-        e.stopPropagation();
-        setStep(0);
-        // go back blog
-        const url = new URL(location.href);
-        const base = url.pathname.endsWith("/") ? url.pathname : url.pathname.replace(/[^\/]*$/, "");
-        triggerCollapseAndGo(base + "back.html");
-        return;
-      }
-      // normal: thumbnail opens the post
       e.preventDefault();
       e.stopPropagation();
+      if(s >= 2 && isTarget){
+        setStep(3);
+        return;
+      }
       goPost(postId);
     }, true);
 
@@ -149,6 +141,6 @@
 
   bindProfile();
   bindBgm();
-  bindFont();
   bindThumb();
+  bindFont();
 })();
